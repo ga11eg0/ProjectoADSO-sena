@@ -140,6 +140,7 @@ class Model{
         }
     }
 
+    //search the recollection from date1 up to date2
     async buscarBydate(date1, date2){
 
         try{
@@ -376,22 +377,159 @@ class Model{
 
     }
     
+    //generates the report for a specific year 
+    async GenerateReport(year){
+
+        try{
+
+            const yearNumber = Number(year);
+            if (!Number.isInteger(yearNumber)) {
+                throw new Error("El año debe ser un número entero válido.");
+            }
+
+            const sql = `
+                SELECT
+                MONTH(fecha) AS mes,
+                SUM(cantidad_recolectada) AS total_recolectado_mes,
+                SUM(SUM(cantidad_recolectada)) OVER (ORDER BY MONTH(fecha)) AS acumulado_hasta_ahora
+                FROM Recoleccion
+                WHERE fecha IS NOT NULL
+                AND YEAR(fecha) = ?
+                AND MONTH(fecha) <= CASE
+                    WHEN ? = YEAR(CURDATE()) THEN MONTH(CURDATE())
+                    ELSE 12
+                END
+                GROUP BY
+                MONTH(fecha)
+                ORDER BY
+                MONTH(fecha) ASC
+            `;
+
+            const [result] = await db.query(sql, [yearNumber, yearNumber]);
+            return result;
+
+        }catch(error){
+            console.log("****************************************")
+            console.log(" error in model, generate report, more info:  ")
+            console.log("****************************************")
+            console.log(error)
+        }
+    }
+
+    // convert the object geneated report into html file 
+    async ReportToHtml(datos, anio){
+        try{
+            const meses = {
+                1: "Enero",
+                2: "Febrero",
+                3: "Marzo",
+                4: "Abril",
+                5: "Mayo",
+                6: "Junio",
+                7: "Julio",
+                8: "Agosto",
+                9: "Septiembre",
+                10: "Octubre",
+                11: "Noviembre",
+                12: "Diciembre"
+            };
+
+            const formatearNumero = (valor) => {
+                const numero = Number(valor) || 0;
+                const [entero, decimal] = numero.toFixed(2).split(".");
+                const enteroConPuntos = entero.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+                return `${enteroConPuntos},${decimal}`;
+            };
+
+            if (!Array.isArray(datos) || datos.length === 0) {
+                return `<p style="font-family: Arial, sans-serif; color: #374151;">No hay datos para mostrar.</p>`;
+            }
+
+            let totalMeses = 0;
+            let totalAcumulado = 0;
+
+            const filasHTML = datos
+            .map((item, index) => {
+            const nombreMes = meses[Number(item.mes)] ?? `Mes ${item.mes}`;
+            const valorMes = Number(item.total_recolectado_mes) || 0;
+            const valorAcumulado = Number(item.acumulado_hasta_ahora) || 0;
+            const fondoFila = index % 2 === 0 ? "#ffffff" : "#faf5ff";
+
+            totalMeses += valorMes;
+            totalAcumulado = valorAcumulado;
+
+                return `
+                    <tr style="background-color: ${fondoFila};">
+                    <td style="padding: 10px 14px; border: 1px solid #d1d5db; font-weight: 500; color: #111827;">${nombreMes}</td>
+                    <td style="padding: 10px 14px; border: 1px solid #d1d5db; text-align: right; color: #1f2937;">${formatearNumero(valorMes)}</td>
+                    <td style="padding: 10px 14px; border: 1px solid #d1d5db; text-align: right; font-weight: 600; color: #111827;">${formatearNumero(valorAcumulado)}</td>
+                    </tr>
+                `;
+                })
+                .join("");
+
+            return `
+                <div style="font-family: Arial, sans-serif;">
+                <h2 style="margin: 0 0 12px 0; color: #3b0764; font-size: 18px; font-weight: bold;">
+                    Informe año ${anio}
+                </h2>
+                <table style="width: 100%; border-collapse: collapse; font-size: 14px; border: 1px solid #d1d5db;">
+                    <thead>
+                    <tr style="background-color: #3b0764; color: #ffffff;">
+                        <th style="padding: 12px 14px; border: 1px solid #d1d5db; font-weight: bold; text-align: left;">Mes</th>
+                        <th style="padding: 12px 14px; border: 1px solid #d1d5db; font-weight: bold; text-align: right;">Total recolectado del mes</th>
+                        <th style="padding: 12px 14px; border: 1px solid #d1d5db; font-weight: bold; text-align: right;">Acumulado hasta ahora</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    ${filasHTML}
+                    </tbody>
+                    <tfoot>
+                    <tr style="background-color: #f3e8ff; font-weight: bold; color: #111827;">
+                        <td style="padding: 12px 14px; border: 1px solid #d1d5db;">Total</td>
+                        <td style="padding: 12px 14px; border: 1px solid #d1d5db; text-align: right;">${formatearNumero(totalMeses)}</td>
+                        <td style="padding: 12px 14px; border: 1px solid #d1d5db; text-align: right;">${formatearNumero(totalAcumulado)}</td>
+                    </tr>
+                    </tfoot>
+                </table>
+                </div>
+            `.trim();
+        }catch(error){
+            console.log("error in model Report to hmtl ")
+            console.log(error)
+        }
+    }
+
+    
 
 }
-/* 
+/*
 //testing
 const fs = require('fs');
 const test1= new Model; 
 
 async function Testing (){
-        const resutl= await test1.GetCollectedByDateRange('2026-09-01','2026-09-05'); 
+        const resutl= await test1.GetCollectedByDateRange('2026-09-01','2026-09-30'); 
         //console.log(resutl); 
         const objectdata = await test1.OrderData(resutl,1200);
         const htmlfile = await test1.ObjectToHtml(objectdata);
-        fs.writeFileSync('preview.html',htmlfile );
+        //fs.writeFileSync('preview.html',htmlfile );
         console.log(); 
 };
 Testing(); 
+
+
+//testing report generation
+async function report(){
+    const result = await test1.GenerateReport("2026")
+    console.log(result);
+    const htmlfile = await test1.ReportToHtml(result,2026)
+    fs.writeFileSync("reportfile.html",htmlfile) 
+
+}
+
+
+report(); 
 */
 
 module.exports = Model; 

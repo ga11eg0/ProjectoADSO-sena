@@ -198,6 +198,28 @@ class Controler{
         }
     }
 
+    //generates report
+    async genReport(req,res){
+        try{
+            // get the year 
+            const {year} = req.query; 
+            //1. search the db
+            const result = await model.GenerateReport(year); 
+            //2. conver to html
+            const htmlF= await model.ReportToHtml(result,year); 
+            // convert to pdf 
+            const pdf = await model.GeneratePDF(htmlF); 
+                //require('fs').writeFileSync('informe.pdf', pdf);
+            res.setHeader('Content-Type', 'application/pdf');
+            res.setHeader('Content-Disposition', 'attachment; filename=report.pdf');
+            return res.status(200).send(pdf);
+
+        }catch(error){
+            res.status(500).json({success:false,msg:"error al intentar generar el informe"}); 
+            console.log(error);
+        }
+    }
+
     // Adimin autenthcation --------------------------------------------------------------------------------
     async autenticarAdmin(req,res){
 

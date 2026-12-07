@@ -9,6 +9,7 @@ const personRoutes = require('./routes/persona_rutas');
 const authRoutes = require('./routes/auth');
 const recoleccionRoutes= require('./routes/recoleccion'); 
 const paymentRoutes= require('./routes/payment'); 
+const ReportRoutes= require('./routes/report')
 
 const app = express(); 
 // This allows all cross-origin requests
@@ -24,7 +25,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // CONFIGURACIÓN DE LA MEMORIA (SESIONES)
 app.use(session({
-    secret: 'clave_secreta_adso_sena',
+    secret: process.env.SECRETKEY,
     resave: false,
     saveUninitialized: false,
     cookie: { secure: false } // false porque estamos en localhost sin HTTPS
@@ -93,6 +94,8 @@ app.use('/api/',authRoutes);
 app.use('/api/cafe',isAuthorized,recoleccionRoutes); 
 //rutas para planillas de pago 
 app.use('/api/pay',isAuthorized, paymentRoutes); 
+// ruta generar informe
+app.use('/api/report',isAuthorized,ReportRoutes); 
 
 // Usamos el puerto definido en el .env, o el 3000 por defecto
 const PORT = process.env.PORT 
