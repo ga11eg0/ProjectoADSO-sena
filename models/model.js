@@ -1,6 +1,9 @@
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 db = require('../config/db');
+const puppeteer = require('puppeteer');
+const XLSX = require('xlsx');
+const ExcelJS = require('exceljs');
 
 class Model{
 
@@ -218,6 +221,7 @@ class Model{
             //console.log("result is array ",Array.isArray(result));
             //console.log("Results: ", result); 
             return result; 
+
         }catch(error){
             console.log(error); 
         }
@@ -267,6 +271,109 @@ class Model{
             console.log("---------------------");
             console.log(error); 
         }
+    }
+
+    //convert the html file to pdf 
+    async GeneratePDF(html) {
+
+        const browser = await puppeteer.launch();
+
+        try {
+            const page = await browser.newPage();
+
+            await page.setContent(html, {
+                waitUntil: 'networkidle0'
+            });
+
+            const pdf = await page.pdf({
+                format: 'A4',
+                printBackground: true
+            });
+
+            return pdf;
+
+        }catch(error){
+            console.log("---------------------");
+            console.log("| error in the model pdf gen|");
+            console.log("---------------------");
+            console.log(error); 
+        } finally {
+            await browser.close();
+        } 
+    }
+
+    //receives a html and generates the excel file
+
+    async GenerateExcel(data) {
+
+        const workbook = new ExcelJS.Workbook();
+        const worksheet = workbook.addWorksheet('Report');
+
+        if (!data || data.length === 0) {
+            return await workbook.xlsx.writeBuffer();
+        }
+
+        // Extract column names
+        const columns = Object.keys(data[0]);
+
+        worksheet.columns = columns.map(key => ({
+            header: key,
+            key: key,
+            width: 20
+        }));
+
+        // Insert data
+        worksheet.addRows(data);
+
+        // Format cells
+        worksheet.eachRow((row, rowNumber) => {
+            row.eachCell((cell) => {
+
+                // Grey borders
+                cell.border = {
+                    top: { style: 'thin', color: { argb: 'FFD3D3D3' } },
+                    bottom: { style: 'thin', color: { argb: 'FFD3D3D3' } },
+                    left: { style: 'thin', color: { argb: 'FFD3D3D3' } },
+                    right: { style: 'thin', color: { argb: 'FFD3D3D3' } }
+                };
+
+                cell.alignment = {
+                    vertical: 'middle',
+                    horizontal: 'left'
+                };
+
+                // Header styling
+                if (rowNumber === 1) {
+                    cell.fill = {
+                        type: 'pattern',
+                        pattern: 'solid',
+                        fgColor: { argb: 'FF17365D' }
+                    };
+
+                    cell.font = {
+                        bold: true,
+                        color: { argb: 'FFFFFFFF' }
+                    };
+                }
+            });
+        });
+
+        // Adjust column widths
+        worksheet.columns.forEach(column => {
+            let maxLength = 10;
+
+            column.eachCell({ includeEmpty: true }, cell => {
+                maxLength = Math.max(
+                    maxLength,
+                    String(cell.value ?? '').length
+                );
+            });
+
+            column.width = Math.min(maxLength + 2, 50);
+        });
+
+        return await workbook.xlsx.writeBuffer();
+
     }
     
 

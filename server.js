@@ -10,7 +10,7 @@ const authRoutes = require('./routes/auth');
 const recoleccionRoutes= require('./routes/recoleccion'); 
 const paymentRoutes= require('./routes/payment'); 
 
-const app = express();
+const app = express(); 
 // This allows all cross-origin requests
 app.use(cors({
     origin: true,
@@ -79,15 +79,20 @@ app.get('/board',noCache, (req, res) => {
     }
 });
 
+//verify if server is reachable by the front end
+app.get('/isactive',(req,res) => {
+
+    res.status(200).json({success:true,msg:"frontend is able to connect with backend server "})
+})
 
 // Montamos las rutas del módulo de personas
-app.use('/personas',isAuthorized, personRoutes);
+app.use('/api/personas',isAuthorized, personRoutes);
 // ruta de autenticacion 
-app.use('/',authRoutes); 
+app.use('/api/',authRoutes); 
 //Montamos ruta de recoleccion 
-app.use('/cafe',isAuthorized,recoleccionRoutes); 
+app.use('/api/cafe',isAuthorized,recoleccionRoutes); 
 //rutas para planillas de pago 
-app.use('/pay',isAuthorized, paymentRoutes); 
+app.use('/api/pay',isAuthorized, paymentRoutes); 
 
 // Usamos el puerto definido en el .env, o el 3000 por defecto
 const PORT = process.env.PORT 

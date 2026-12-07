@@ -22,8 +22,11 @@
   "dependencies": {
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
+    "exceljs": "^4.4.0",
     "express-session": "^1.19.0",
-    "mysql2": "^3.22.5"
+    "mysql2": "^3.22.5",
+    "puppeteer": "^25.18.1",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "jest": "^30.5.2",

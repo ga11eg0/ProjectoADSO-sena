@@ -3,7 +3,7 @@ console.log("frontend.js loaded");
 // ----- log out function 
 async function requestLogout() {
     
-    const petition = await fetch("/logout", {method: "POST"})
+    const petition = await fetch("/api/logout", {method: "POST"})
 
     const data = await petition.json();
     
@@ -32,7 +32,7 @@ async function registerU(event) {
     const form = event.target;
     const cedula = form.cedula.value;
     const nombre = form.name.value; 
-    const response = await fetch('/personas', {
+    const response = await fetch('/api/personas', {
       method : "POST",
       headers: {
         "Content-Type": "application/json"
@@ -121,7 +121,7 @@ async function search_worker(params) {
   if ( Number.isNaN(Number(cedula))){
     alert("debe ingresar una cedula valida, sin espacios, ni caracteres alfabeticos"); 
   } else {
-    const response = await fetch(`/personas/${cedula}`);
+    const response = await fetch(`/api/personas/${cedula}`);
 
     const data = await response.json();
     //console.log(data);
@@ -138,7 +138,7 @@ async function search_worker(params) {
 async function getWorkers(){
     try{
         //call the api 
-        const response = await fetch('/personas/'); 
+        const response = await fetch('/api/personas/'); 
         const data = await response.json(); 
         //console.log(data); 
         if(data.success === "true"){
@@ -194,7 +194,7 @@ async function registerCantidad(){
     const cantidad = document.getElementById("cantidad").value; 
     //console.log("cantidad: ", cantidad.value, " , object: ", currentObject);
     //send the post api request 
-    const respuesta = await fetch(`/cafe/${currentObject.id}`,{
+    const respuesta = await fetch(`/api/cafe/${currentObject.id}`,{
       method : "POST",
       headers: {
         "Content-Type": "application/json"

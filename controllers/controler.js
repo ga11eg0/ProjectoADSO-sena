@@ -136,9 +136,9 @@ class Controler{
     // Generate Planilla de pago 
     async genPayment(req,res){
 
-        try{
+        try{ 
 
-            const {date1,date2, priceCoffe} = req.body; 
+            const {date1,date2, priceCoffe, filePdf,filExcel} = req.body; 
 
             //1- search the database
             const result = await model.GetCollectedByDateRange(date1,date2); 
@@ -147,12 +147,54 @@ class Controler{
             const toObjet = await model.OrderData(result, priceCoffe); 
             //console.log("object ", toObjet); 
             //3- convert the oject into html table
-            const htmlTable = await model.ObjectToHtml(toObjet); 
-
-            res.status(201).json({success: true, table: htmlTable}); 
+            const htmlTable = await model.ObjectToHtml(toObjet);
+            
+            if (filePdf){
+                const pdf = await model.GeneratePDF(htmlTable); 
+                //require('fs').writeFileSync('informe.pdf', pdf);
+                res.setHeader('Content-Type', 'application/pdf');
+                res.setHeader('Content-Disposition', 'attachment; filename=document.pdf');
+                return res.status(200).send(pdf);
+            }else if( filExcel){
+                const sheet = await model.GenerateExcel(toObjet);
+                //require('fs').writeFileSync('informe.xlsx',sheet);
+                res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+                res.setHeader('Content-Disposition', 'attachment; filename=document.xlsx');
+                return res.status(200).send(sheet);
+            }
+            
+            //res.status(201).json({success: true, table: htmlTable}); 
+            // neither format was sent: always answer, so the request never hangs
+            return res.status(400).json({ success: false, msg: "Debe seleccionar un formato (pdf o excel)" });
 
         }catch(error){
-            res.status(500).json({success: false,  msg: "error al intentar generar la planilla de pago"}); 
+            res.status(500).json({success: false,  msg: "error al intentar generar la planilla de pago"});
+            console.log(error); 
+        }
+    }
+
+    // Generate preview de la Planilla de pago 
+    async genPaymentPreview(req,res){
+
+        try{ 
+
+            const {date1,date2, priceCoffe, filePdf,filExcel} = req.query; 
+
+            //1- search the database
+            const result = await model.GetCollectedByDateRange(date1,date2); 
+            //console.log("result ", result)
+            //2- convert the results to an object 
+            const toObjet = await model.OrderData(result, Number(priceCoffe)); 
+            //console.log("object ", toObjet); 
+            //3- convert the oject into html table
+            const htmlTable = await model.ObjectToHtml(toObjet);
+            
+            
+            res.status(200).json({success: true, table: htmlTable}); 
+
+        }catch(error){
+            res.status(500).json({success: false,  msg: "error al intentar generar la planilla de pago"});
+            console.log(error); 
         }
     }
 

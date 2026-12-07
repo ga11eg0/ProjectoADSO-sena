@@ -1,11 +1,9 @@
-import { useState,useEffect, createContext,useContext } from 'react'
-import { BrowserRouter,Navigate,useNavigate,Routes, Route, Link, useParams } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { Navigate, useNavigate, Routes, Route } from 'react-router-dom'
 import './App.css'
 
-//importing the elements 
 import LogIn from './components/LogIn'
 import LoginLayout from './layouts/LoginLayout'
-import MainLayout from './layouts/MainLayout'
 import Board from './pages/Board'
 import Registro from './pages/Registo'
 import CantidadRecolectada from './pages/CantidadRecolectada'
@@ -15,74 +13,62 @@ import Copy from './pages/Copy'
 import ProtectedLayout from './components/ProtectedLayout'
 
 function App() {
-      const navigate = useNavigate();
-      const [isAuthenticated, setIsAuthenticated] = useState(false)
-      const [user, setUser] = useState(null)
-      const [loginError, setLoginError] = useState("")
+  const navigate = useNavigate()
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [checkingSession, setCheckingSession] = useState(true)
+  const [loginError, setLoginError] = useState("")
 
-      console.log("isAuthenticated:", isAuthenticated);
-      async function LogUser(user,password){
 
-        console.log("login in ...", user, password)
-        const respuesta = await fetch("http://localhost:3000/login", {
+  async function LogUser(user, password) {
+    try {
+      const respuesta = await fetch("/api/login", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ user: user, pwd: password })
+        body: JSON.stringify({ user, pwd: password })
       })
-
-      
-
       const resultado = await respuesta.json()
-      console.log(resultado)
 
-      if(resultado.success){
-        console.log("inicia sesion ")
+      if (resultado.success) {
         setLoginError("")
         setIsAuthenticated(true)
         navigate("/board")
-        
-      }else{
-        console.log(resultado.msg)
+      } else {
         setLoginError(resultado.msg)
       }
+    } catch (error) {
+      setLoginError("No se pudo conectar con el servidor")
+    }
+  }
 
-      }
+  async function LogOutUser() {
+    try {
+      await fetch("/api/logout", { method: "POST", credentials: "include" })
+    } catch (error) {
+      console.log("error al cerrar sesión", error)
+    }
+    setIsAuthenticated(false)
+    navigate("/login")
+  }
 
-      async function LogOutUser(){
-
-        const respuesta = await fetch("http://localhost:3000/logout", {
-          method: "POST"
-        })
-
-        const resultado = await respuesta.json()
-
-        if(resultado.success){
-          setIsAuthenticated(false)
-          navigate(resultado.redirectUrl || "/login")
-        }
-      }
+  
 
   return (
-    <>
-      
-      <Routes>
-          <Route path="/" element={ <Navigate to="/login" replace />} />
-          <Route element={<LoginLayout/>} >
-            <Route path="/login" element={<LogIn onLogin={LogUser} errorMsg={loginError} />} />
-          </Route>
+    <Routes>
+      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route element={<LoginLayout />}>
+        <Route path="/login" element={<LogIn onLogin={LogUser} errorMsg={loginError} />} />
+      </Route>
 
-          <Route element={<ProtectedLayout isAuthenticated={isAuthenticated} onLogout={LogOutUser} />}>
-              <Route path="/board" element={<Board/>} ></Route>
-              <Route path="/registro" element={<Registro/>} ></Route>
-              <Route path="/cafe" element={<CantidadRecolectada/>} ></Route>
-              <Route path="/pay" element={<Payment/>} ></Route>
-              <Route path="/info" element={<Info/>} ></Route>
-              <Route path="/copy" element={<Copy/>} ></Route>
-          </Route>
-      </Routes>
-      
-    </>
+      <Route element={<ProtectedLayout isAuthenticated={isAuthenticated} onLogout={LogOutUser} />}>
+        <Route path="/board" element={<Board />} />
+        <Route path="/registro" element={<Registro />} />
+        <Route path="/cafe" element={<CantidadRecolectada />} />
+        <Route path="/pay" element={<Payment />} />
+        <Route path="/info" element={<Info />} />
+        <Route path="/copy" element={<Copy />} />
+      </Route>
+    </Routes>
   )
 }
 

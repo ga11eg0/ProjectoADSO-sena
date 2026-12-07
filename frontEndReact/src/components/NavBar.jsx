@@ -7,7 +7,7 @@ function NavBar({ onLogout }){
           <div id="navBar">
         <nav>
             <div id="logo" >
-                <img src=" img /icon.png" alt="" id="icon" />
+                <img src="/img/icon.png" alt="" id="icon" />
                 <div id="Tl">CAFE APP</div>
             </div>
             <ul>
